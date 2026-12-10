@@ -628,13 +628,12 @@ fun CategoryScreen(
                                                             horizontalAlignment = Alignment.CenterHorizontally
                                                         ) {
                                                             // Subcategory Icon / Image Avatar
-                                                            val subImageUrl = subItem.iconUrl.ifBlank {
-                                                                com.bzead.india.data.getCategoryImageUrl(
-                                                                    name = subItem.name,
-                                                                    parentName = section.title,
-                                                                    deptName = selectedDepartment?.name.orEmpty()
-                                                                )
-                                                            }
+                                                            val r2IconUrl = com.bzead.india.data.ProductTypeIconUrl.build(
+                                                                mainCategory = selectedDepartment?.name.orEmpty(),
+                                                                subCategory = section.title,
+                                                                productType = subItem.name
+                                                            )
+                                                            val subImageUrl = subItem.iconUrl.ifBlank { r2IconUrl.orEmpty() }
                                                             var subImageFailed by remember(subItem.id) { mutableStateOf(false) }
 
                                                             Box(
