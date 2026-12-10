@@ -633,8 +633,10 @@ fun CategoryScreen(
                                                                 subCategory = section.title,
                                                                 productType = subItem.name
                                                             )
-                                                            val subImageUrl = subItem.iconUrl.ifBlank { r2IconUrl.orEmpty() }
-                                                            var subImageFailed by remember(subItem.id) { mutableStateOf(false) }
+                                                            // Prefer the canonical flat R2 icon URL. Some database iconUrl values
+                                                            // still point to the old category-based route.
+                                                            val subImageUrl = r2IconUrl ?: subItem.iconUrl
+                                                            var subImageFailed by remember(subItem.id, subImageUrl) { mutableStateOf(false) }
 
                                                             Box(
                                                                 modifier = Modifier
