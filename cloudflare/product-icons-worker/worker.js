@@ -8,28 +8,42 @@ export default {
       return new Response("Method Not Allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
     }
     const parts = url.pathname.split("/").filter(Boolean);
-    if (parts.length !== 4 || parts[0] !== "icons" || !parts[3].toLowerCase().endsWith(".webp")) {
+    let object = null;
+
+    // Flat product-type icon library: /icons/{product-type}.webp
+    // Objects are stored in the private R2 bucket under bzeadicons1/.
+    if (parts.length === 2 && parts[0] === "icons" && parts[1].toLowerCase().endsWith(".webp")) {
+      let productType;
+      try {
+        productType = decodeURIComponent(parts[1].slice(0, -5));
+      } catch {
+        return new Response("Bad Request", { status: 400 });
+      }
+      if (!productType || productType.includes("/") || productType.includes("\\\\") || productType.includes("..")) {
+        return new Response("Bad Request", { status: 400 });
+      }
+      object = await env.ICONS_BUCKET.get(`bzeadicons1/${productType}.webp`);
+    } else if (parts.length === 4 && parts[0] === "icons" && parts[3].toLowerCase().endsWith(".webp")) {
+      // Backward-compatible route for the older category/subcategory icon layout.
+      let main, subcategory, productType;
+      try {
+        main = decodeURIComponent(parts[1]);
+        subcategory = decodeURIComponent(parts[2]);
+        productType = decodeURIComponent(parts[3].slice(0, -5));
+      } catch {
+        return new Response("Bad Request", { status: 400 });
+      }
+      if ([main, subcategory, productType].some(v => !v || v.includes("/") || v.includes("\\\\") || v.includes(".."))) {
+        return new Response("Bad Request", { status: 400 });
+      }
+      const directKey = `${main}/${subcategory}/${productType}.webp`;
+      object = await env.ICONS_BUCKET.get(directKey);
+      if (!object) {
+        const fallbackKey = ICONS[main + "|" + productType.toLowerCase()];
+        if (fallbackKey) object = await env.ICONS_BUCKET.get(fallbackKey);
+      }
+    } else {
       return new Response("Not Found", { status: 404 });
-    }
-    let main, subcategory, productType;
-    try {
-      main = decodeURIComponent(parts[1]);
-      subcategory = decodeURIComponent(parts[2]);
-      productType = decodeURIComponent(parts[3].slice(0, -5));
-    } catch {
-      return new Response("Bad Request", { status: 400 });
-    }
-    if ([main, subcategory, productType].some(v => !v || v.includes("/") || v.includes("\\") || v.includes(".."))) {
-      return new Response("Bad Request", { status: 400 });
-    }
-    // Prefer the exact category/subcategory/product-type key.
-    const directKey = `${main}/${subcategory}/${productType}.webp`;
-    let object = await env.ICONS_BUCKET.get(directKey);
-    // Some existing assets use a different subcategory folder name. Resolve those
-    // from the prebuilt main-category + product-type index without listing R2 per request.
-    if (!object) {
-      const fallbackKey = ICONS[main + "|" + productType.toLowerCase()];
-      if (fallbackKey) object = await env.ICONS_BUCKET.get(fallbackKey);
     }
     if (!object) return new Response("Not Found", { status: 404, headers: { "Cache-Control": "public, max-age=300" } });
     const etag = object.httpEtag;
