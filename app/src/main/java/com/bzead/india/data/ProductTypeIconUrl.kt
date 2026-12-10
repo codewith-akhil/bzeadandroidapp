@@ -4,25 +4,19 @@ import android.net.Uri
 
 /**
  * Builds the public, read-only URL for a product-type icon.
- * Existing icons are stored in R2 using category/subcategory/product-type paths.
+ * R2 stores the current icon library as flat files:
+ * bzeadicons1/{product-type}.webp
  */
 object ProductTypeIconUrl {
     private const val BASE_URL = "https://bzead-product-icons.noreply-soulmateapp.workers.dev/icons"
 
     fun build(mainCategory: String, subCategory: String, productType: String): String? {
-        val sub = subCategory.trim()
         val type = productType.trim()
-        if (sub.isEmpty() || type.isEmpty()) return null
+        if (type.isEmpty()) return null
 
-        // Fashion Jewellery icons currently live under the Fashion root in R2,
-        // although this subcategory is also listed under Jewellery & Luxury in Supabase.
-        val iconMainCategory = if (sub.equals("Fashion Jewellery", ignoreCase = true)) {
-            "Fashion"
-        } else {
-            mainCategory.trim()
-        }
-        if (iconMainCategory.isEmpty()) return null
-
-        return "$BASE_URL/${Uri.encode(iconMainCategory)}/${Uri.encode(sub)}/${Uri.encode(type)}.webp?v=3"
+        // The Worker serves the flat R2 library. Category and subcategory are
+        // intentionally not part of this URL because those folders do not exist
+        // in the current bzeadicons1 object layout.
+        return "$BASE_URL/${Uri.encode(type)}.webp?v=4"
     }
 }
